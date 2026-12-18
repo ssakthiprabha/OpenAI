@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Yard-In Planner — Anchorage Terminal</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Inter', system-ui, sans-serif;
+  background: #f0f4f8;
+  color: #111827;
+  min-height: 100vh;
+  font-size: 13px;
+}
+
+/* ── HEADER ── */
+.header {
+  background: #fff;
+  border-bottom: 1px solid #e5e7eb;
+  padding: 0 24px;
+  height: 58px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.header-brand { display: flex; align-items: center; gap: 12px; }
+.brand-icon {
+  width: 36px; height: 36px;
+  background: #1a56db;
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+}
+.brand-icon svg { width: 20px; height: 20px; stroke: #fff; fill: none; stroke-width: 2; stroke-linecap: round; }
+.brand-title { font-size: 15px; font-weight: 600; color: #111827; }
+.brand-sub { font-size: 11px; color: #6b7280; margin-top: 1px; }
+.header-right { display: flex; align-items: center; gap: 12px; }
+.live-pill {
+  display: flex; align-items: center; gap: 6px;
+  background: #ecfdf5; border: 1px solid #a7f3d0;
+  color: #065f46; font-size: 11px; font-weight: 500;
+  padding: 4px 10px; border-radius: 20px;
+}
+.live-dot { width: 6px; height: 6px; background: #10b981; border-radius: 50%; animation: blink 2s infinite; }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+#clock { font-size: 13px; font-weight: 500; color: #374151; font-variant-numeric: tabular-nums; }
+.date-label { font-size: 12px; color: #9ca3af; background: #f3f4f6; padding: 4px 10px; border-radius: 20px; }
+
+/* ── KPI BAR ── */
+.kpi-bar {
+  background: #fff;
+  border-bottom: 1px solid #e5e7eb;
+  padding: 12px 24px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.kpi-card {
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 10px 18px;
+  min-width: 110px;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.kpi-card:hover { border-color: #93c5fd; background: #eff6ff; }
+.kpi-card.active { border-color: #1a56db; background: #eff6ff; }
+.kpi-num { font-size: 22px; font-weight: 600; line-height: 1; }
+.kpi-num.all    { color: #1a56db; }
+.kpi-num.loaded { color: #b45309; }
+.kpi-num.empty  { color: #1d4ed8; }
+.kpi-num.hold   { color: #6b21a8; }
+.kpi-num.strip  { color: #065f46; }
+.kpi-num.storage{ color: #9a3412; }
+.kpi-label { font-size: 10px; color: #6b7280; margin-top: 3px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; }
+
+.kpi-bar-spacer { flex: 1; }
+
+/* Search + Add */
+.search-wrap { position: relative; }
+.search-wrap input {
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 8px 12px 8px 34px;
+  font-size: 13px;
+  color: #111827;
+  outline: none;
+  width: 220px;
+  font-family: inherit;
+  transition: border-color 0.15s;
+}
+.search-wrap input:focus { border-color: #1a56db; background: #fff; }
+.search-wrap input::placeholder { color: #9ca3af; }
+.search-icon {
+  position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+  width: 16px; height: 16px; stroke: #9ca3af; fill: none; stroke-width: 2;
+}
+.btn-add {
+  background: #1a56db; color: #fff;
+  border: none; border-radius: 8px;
+  padding: 8px 16px; font-size: 13px; font-weight: 500;
+  cursor: pointer; display: flex; align-items: center; gap: 6px;
+  font-family: inherit; transition: background 0.15s;
+}
+.btn-add:hover { background: #1e429f; }
+
+/* ── MAIN LAYOUT ── */
+.main {
+  display: flex;
+  height: calc(100vh - 132px);
+  overflow: hidden;
+}
+
+/* ── SIDEBAR POOL ── */
+.sidebar {
+  width: 200px;
+  min-width: 200px;
+  background: #fff;
+  border-right: 1px solid #e5e7eb;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.sidebar-header {
+  padding: 12px 14px;
+  border-bottom: 1px solid #e5e7eb;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.sidebar-title { font-size: 11px; font-weight: 600; color: #374151; text-transform: uppercase; letter-spacing: 0.8px; }
+.badge { background: #eff6ff; color: #1a56db; font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 12px; }
+.sidebar-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.sidebar-list::-webkit-scrollbar { width: 4px; }
+.sidebar-list::-webkit-scrollbar-thumb { background: #e5e7eb; border-radius: 2px; }
+
+/* ── ZONE AREA ── */
+.zone-area {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.zone-area::-webkit-scrollbar { width: 6px; }
+.zone-area::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 3px; }
+
+/* ── ZONE ── */
+.zone {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.zone-header {
+  background: #1a56db;
+  color: #fff;
+  padding: 8px 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+}
+.zone-sub { color: rgba(255,255,255,0.6); font-weight: 400; font-size: 10px; }
+.zone-count { margin-left: auto; background: rgba(255,255,255,0.2); padding: 1px 8px; border-radius: 10px; font-size: 10px; }
+.zone-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px 12px;
+}
+
+/* ── SLOT ── */
+.slot {
+  width: 130px;
+  min-height: 70px;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.slot.empty-slot { border-style: dashed; border-color: #d1d5db; background: #fafafa; }
+.slot.drag-over { border-color: #1a56db; box-shadow: 0 0 0 2px #bfdbfe; background: #eff6ff; }
+.slot-label {
+  background: #f9fafb;
+  border-bottom: 1px solid #e5e7eb;
+  padding: 3px 7px;
+  font-size: 9px;
+  font-weight: 600;
+  color: #9ca3af;
+  letter-spacing: 0.5px;
+}
+.slot-empty-hint {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #d1d5db;
+  font-size: 18px;
+  font-weight: 300;
+}
+
+/* ── TRAILER CARD ── */
+.trailer-card {
+  flex: 1;
+  padding: 6px 8px;
+  cursor: grab;
+  user-select: none;
+  transition: opacity 0.2s;
+  position: relative;
+}
+.trailer-card:active { cursor: grabbing; }
+.trailer-card.dragging { opacity: 0.35; }
+.trailer-card.dimmed { opacity: 0.12; }
+
+/* Status color left bar */
+.trailer-card::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 3px;
+  border-radius: 0;
+}
+.trailer-card.loaded::before  { background: #f59e0b; }
+.trailer-card.empty::before   { background: #3b82f6; }
+.trailer-card.hold::before    { background: #a855f7; }
+.trailer-card.strip::before   { background: #10b981; }
+.trailer-card.storage::before { background: #f97316; }
+.trailer-card.detention::before{ background: #ef4444; }
+.trailer-card.unknown::before { background: #d1d5db; }
+
+.card-id {
+  font-size: 11px;
+  font-weight: 600;
+  color: #111827;
+  line-height: 1.3;
+  padding-left: 2px;
+}
+.card-dest {
+  font-size: 9px;
+  color: #6b7280;
+  padding-left: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 115px;
+}
+.card-tag {
+  display: inline-block;
+  font-size: 8px;
+  font-weight: 600;
+  padding: 1px 5px;
+  border-radius: 3px;
+  margin-top: 3px;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+}
+.tag-loaded   { background: #fef3c7; color: #92400e; }
+.tag-empty    { background: #dbeafe; color: #1e40af; }
+.tag-hold     { background: #f3e8ff; color: #6b21a8; }
+.tag-strip    { background: #d1fae5; color: #065f46; }
+.tag-storage  { background: #ffedd5; color: #9a3412; }
+.tag-detention{ background: #fee2e2; color: #991b1b; }
+.tag-unknown  { background: #f3f4f6; color: #6b7280; }
+
+.card-date { font-size: 8px; color: #9ca3af; padding-left: 2px; margin-top: 1px; }
+
+/* Pool cards (unassigned) */
+.pool-card {
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  padding: 7px 8px;
+  cursor: grab;
+  user-select: none;
+  transition: box-shadow 0.15s, opacity 0.2s;
+  position: relative;
+}
+.pool-card:hover { box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+.pool-card.dragging { opacity: 0.35; }
+.pool-card.dimmed { opacity: 0.12; }
+.pool-card::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 3px;
+  border-radius: 3px 0 0 3px;
+}
+.pool-card.loaded::before  { background: #f59e0b; }
+.pool-card.empty::before   { background: #3b82f6; }
+.pool-card.hold::before    { background: #a855f7; }
+.pool-card.strip::before   { background: #10b981; }
+.pool-card.storage::before { background: #f97316; }
+.pool-card.unknown::before { background: #d1d5db; }
+
+/* ── MODAL ── */
+.overlay {
+  display: none;
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.35);
+  z-index: 200;
+  align-items: center;
+  justify-content: center;
+}
+.overlay.open { display: flex; }
+.modal {
+  background: #fff;
+  border-radius: 12px;
+  border: 1px solid #e5e7eb;
+  padding: 24px;
+  width: 380px;
+  max-width: 95vw;
+  box-shadow: 0 20px 40px rgba(0,0,0,0.12);
+}
+.modal h3 {
+  font-size: 16px;
+  font-weight: 600;
+  color: #111827;
+  margin-bottom: 18px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.modal h3 span { color: #1a56db; }
+.modal label {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  color: #374151;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  margin-top: 14px;
+  margin-bottom: 5px;
+}
+.modal input, .modal select {
+  width: 100%;
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  color: #111827;
+  padding: 8px 10px;
+  font-size: 13px;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.15s;
+}
+.modal input:focus, .modal select:focus { border-color: #1a56db; background: #fff; }
+.modal select option { background: #fff; }
+.modal-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 20px;
+  justify-content: flex-end;
+}
+.btn-cancel {
+  padding: 8px 16px;
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  color: #374151;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  font-family: inherit;
+}
+.btn-cancel:hover { background: #f3f4f6; }
+.btn-save {
+  padding: 8px 20px;
+  background: #1a56db;
+  border: none;
+  border-radius: 6px;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background 0.15s;
+}
+.btn-save:hover { background: #1e429f; }
+
+/* ── FOOTER STATS ── */
+.footer {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  background: #fff;
+  border-top: 1px solid #e5e7eb;
+  padding: 7px 24px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  font-size: 11px;
+  color: #6b7280;
+  z-index: 50;
+}
+.footer-stat { display: flex; align-items: center; gap: 5px; }
+.footer-dot { width: 8px; height: 8px; border-radius: 50%; }
+.footer-num { font-weight: 600; font-size: 13px; color: #111827; }
+
+.main { padding-bottom: 42px; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-brand">
+    <div class="brand-icon">
+      <svg viewBox="0 0 20 20">
+        <rect x="2" y="6" width="16" height="11" rx="1.5"/>
+        <path d="M6 6V4.5A1.5 1.5 0 017.5 3h5A1.5 1.5 0 0114 4.5V6"/>
+        <line x1="2" y1="10" x2="18" y2="10"/>
+        <line x1="7" y1="10" x2="7" y2="17"/>
+        <line x1="13" y1="10" x2="13" y2="17"/>
+      </svg>
+    </div>
+    <div>
+      <div class="brand-title">Yard-In Planner</div>
+      <div class="brand-sub">Anchorage Terminal · Span Alaska / Matson Logistics</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="live-pill"><div class="live-dot"></div>Live</div>
+    <div id="clock">00:00:00</div>
+    <div class="date-label" id="dateLabel">—</div>
+  </div>
+</div>
+
+<!-- KPI BAR -->
+<div class="kpi-bar">
+  <div class="kpi-card active" onclick="setFilter('all',this)">
+    <div class="kpi-num all" id="kAll">0</div>
+    <div class="kpi-label">All Trailers</div>
+  </div>
+  <div class="kpi-card" onclick="setFilter('loaded',this)">
+    <div class="kpi-num loaded" id="kLoaded">0</div>
+    <div class="kpi-label">Loaded</div>
+  </div>
+  <div class="kpi-card" onclick="setFilter('empty',this)">
+    <div class="kpi-num empty" id="kEmpty">0</div>
+    <div class="kpi-label">Empty</div>
+  </div>
+  <div class="kpi-card" onclick="setFilter('hold',this)">
+    <div class="kpi-num hold" id="kHold">0</div>
+    <div class="kpi-label">On Hold</div>
+  </div>
+  <div class="kpi-card" onclick="setFilter('strip',this)">
+    <div class="kpi-num strip" id="kStrip">0</div>
+    <div class="kpi-label">Strip / CPU</div>
+  </div>
+  <div class="kpi-card" onclick="setFilter('storage',this)">
+    <div class="kpi-num storage" id="kStorage">0</div>
+    <div class="kpi-label">Storage</div>
+  </div>
+
+  <div class="kpi-bar-spacer"></div>
+
+  <div class="search-wrap">
+    <svg class="search-icon" viewBox="0 0 16 16"><circle cx="6.5" cy="6.5" r="4.5"/><line x1="10" y1="10" x2="14" y2="14"/></svg>
+    <input type="text" placeholder="Search trailer or destination…" id="searchInput" oninput="doSearch(this.value)">
+  </div>
+  <button class="btn-add" onclick="openModal()">
+    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2"><line x1="7" y1="2" x2="7" y2="12"/><line x1="2" y1="7" x2="12" y2="7"/></svg>
+    Add Trailer
+  </button>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+  <!-- Unassigned pool -->
+  <div class="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-title">Unassigned</div>
+      <div class="badge" id="poolBadge">0</div>
+    </div>
+    <div class="sidebar-list" id="poolList"
+         ondragover="event.preventDefault()"
+         ondrop="dropToPool(event)">
+    </div>
+  </div>
+
+  <!-- Zone grid -->
+  <div class="zone-area" id="zoneArea"></div>
+</div>
+
+<!-- Footer -->
+<div class="footer">
+  <div class="footer-stat"><div class="footer-dot" style="background:#f59e0b"></div><span class="footer-num" id="fLoaded">0</span> Loaded</div>
+  <div class="footer-stat"><div class="footer-dot" style="background:#3b82f6"></div><span class="footer-num" id="fEmpty">0</span> Empty</div>
+  <div class="footer-stat"><div class="footer-dot" style="background:#a855f7"></div><span class="footer-num" id="fHold">0</span> Hold</div>
+  <div class="footer-stat"><div class="footer-dot" style="background:#10b981"></div><span class="footer-num" id="fStrip">0</span> Strip</div>
+  <div class="footer-stat"><div class="footer-dot" style="background:#f97316"></div><span class="footer-num" id="fStorage">0</span> Storage</div>
+  <div style="margin-left:auto;color:#9ca3af;font-size:10px;">Double-click a card to edit · Drag to move</div>
+</div>
+
+<!-- Modal -->
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <h3><span>◼</span> <span id="modalTitle">Add Trailer</span></h3>
+    <label>Trailer ID</label>
+    <input id="mId" type="text" placeholder="e.g. MATU 273332" style="text-transform:uppercase">
+    <label>Destination</label>
+    <input id="mDest" type="text" placeholder="e.g. VALLEY, FBX, KENAI">
+    <label>Status</label>
+    <select id="mStatus">
+      <option value="unknown">— Unknown —</option>
+      <option value="loaded">Loaded (L)</option>
+      <option value="empty">Empty (E)</option>
+      <option value="hold">Hold</option>
+      <option value="strip">Strip / CPU</option>
+      <option value="storage">Storage (T)</option>
+      <option value="detention">Detention</option>
+    </select>
+    <label>Date / Notes</label>
+    <input id="mNotes" type="text" placeholder="e.g. 8/18 · Hold for TY">
+    <label>Assign to Slot (optional)</label>
+    <input id="mSlot" type="text" placeholder="e.g. Y-45, X-154" style="text-transform:uppercase">
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-save" onclick="saveTrailer()">Save Trailer</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── ZONE DEFINITIONS ───────────────────────────────────────────────────────
+const ZONES = [
+  { id:'z1', label:'Y Slots · 127–144', sub:'East Middle', color:'#1a56db',
+    slots:['Y-127','Y-128','Y-129','Y-130','Y-131','Y-132','Y-133','Y-134',
+           'Y-135','Y-136','Y-137','Y-138','Y-139','Y-140','Y-141','Y-142','Y-143','Y-144'] },
+  { id:'z2', label:'Y & X Slots · 154–162', sub:'Cross / Linehaul', color:'#1e429f',
+    slots:['Y-154','Y-155','Y-156','Y-157','Y-158','Y-159','Y-160','Y-161',
+           'X-154','X-155','X-156','X-157','X-158','X-159','X-160','X-161','X-162'] },
+  { id:'z3', label:'Y Slots · 55–65', sub:'Middle Section', color:'#1a56db',
+    slots:['Y-65','Y-64','Y-63','Y-62','Y-61','Y-60','Y-59','Y-58','Y-57','Y-56','Y-55'] },
+  { id:'z4', label:'Y Slots · 37–54', sub:'Middle Section', color:'#1e429f',
+    slots:['Y-54','Y-53','Y-52','Y-51','Y-50','Y-49','Y-48','Y-47','Y-46',
+           'Y-45','Y-44','Y-43','Y-42','Y-41','Y-40','Y-39','Y-38','Y-37'] },
+  { id:'z5', label:'Y Slots · 20–36', sub:'Strip / Delivery', color:'#1a56db',
+    slots:['Y-36','Y-35','Y-34','Y-33','Y-32','Y-31','Y-30','Y-29','Y-28',
+           'Y-27','Y-26','Y-25','Y-24','Y-23','Y-22','Y-21','Y-20'] },
+  { id:'z6', label:'Y Slots · 1–19', sub:'Dock End', color:'#1e429f',
+    slots:['Y-19','Y-18','Y-17','Y-16','Y-15','Y-14','Y-13','Y-12','Y-11',
+           'Y-10','Y-9','Y-8','Y-7','Y-6','Y-5','Y-4','Y-3','Y-2','Y-1'] },
+  { id:'z7', label:'Y Slots · 71–100', sub:'West Side / Reefers', color:'#1a56db',
+    slots:['Y-71','Y-72','Y-73','Y-74','Y-75','Y-76','Y-77','Y-78','Y-79','Y-80',
+           'Y-81','Y-82','Y-83','Y-84','Y-85','Y-86','Y-87','Y-88','Y-89','Y-90',
+           'Y-91','Y-92','Y-93','Y-94','Y-95','Y-96','Y-97','Y-98','Y-99','Y-100'] },
+  { id:'z8', label:'Y Slots · 101–126', sub:'Linehaul Section', color:'#1e429f',
+    slots:['Y-101','Y-102','Y-103','Y-104','Y-105','Y-106','Y-107','Y-108',
+           'Y-109','Y-110','Y-111','Y-112','Y-113','Y-114','Y-115','Y-116',
+           'Y-117','Y-118','Y-119','Y-120','Y-121','Y-122','Y-123','Y-124','Y-125','Y-126'] }
+];
+
+// ─── RAW EXCEL DATA ──────────────────────────────────────────────────────────
+const RAW = {
+  'Y-128':'MATU 273332 VALLEY',
+  'Y-129':'PAFX 400028 VALLEY L/H (L)',
+  'Y-130':'8/18 DBCU 945338 S.O.C. VALLEY (L)',
+  'Y-131':'TCNU 562159 FBX L/H',
+  'Y-132':'SPAN 401811 FBX L/H',
+  'Y-154':'TCNU 695693 E (T)',
+  'X-154':'SPAN 401801 E (T)',
+  'Y-155':'MATU 520267 E (L) (R)',
+  'X-155':'MATU 274401 E (L)',
+  'Y-156':'MATU 460109 E (T)',
+  'X-156':'MATU 278349 E (L)',
+  'Y-157':'MATU 461981 (L)',
+  'X-157':'MATU 516313 E (L) (R)',
+  'Y-158':'SPAN 451924 E (L)',
+  'X-158':'MATU 720186 (L)',
+  'Y-159':'HRZU 454000 E (T)',
+  'X-159':'MATU 720221 (L)',
+  'Y-160':'TXGU 606624 E (L)',
+  'X-160':'8/13 MATU 257861 E',
+  'Y-161':'MATU 273262 E (L)',
+  'X-161':'MATU 276715 E (L)',
+  'Y-65':'9/12 PAFX 400028 VALLEY ADDING TO',
+  'Y-64':'MSTS 145201',
+  'Y-63':'MSTS 145120 E',
+  'Y-61':'MSTS 140105 LOADED',
+  'Y-59':'MSTS 140106 E',
+  'Y-58':'PAFX 400024 (L) LOADED',
+  'Y-57':'MSTS 145102 E',
+  'Y-56':'MSTS 145103 E',
+  'Y-55':'MSTS 145112 E',
+  'Y-54':'9/11 PAFX 400048 E (L)',
+  'Y-53':'PAFX 400021 E (L)',
+  'Y-52':'PAFX 400038 CRESCENT',
+  'Y-51':'PAFX 400049',
+  'Y-49':'SPAN 401706 COSTCO HOLD (T)',
+  'Y-48':'PAFX K',
+  'Y-47':'PAFX 531234 RED TAGGED',
+  'Y-46':'MSTS 451934 E (L) OWN',
+  'Y-45':'MSTS 401355 OWN (T) (R) E',
+  'Y-44':'MATU 462539 BCF',
+  'Y-43':'8/18 MATU 259239 CORDOVA ACE (T)',
+  'Y-42':'8/4 SPAN 401716 NAC (L)',
+  'Y-41':'8/18 MATU 259941 PELLA WINDOWS (T)',
+  'Y-40':'8/11 MATU 262892 KELLER #33 (T)',
+  'Y-39':'MATU 262701 B.C.F 167',
+  'Y-38':'8/20 MATU 268258 AK REGIONAL HOSP (L)',
+  'Y-37':'9/3 SPAN 450218 NAPA OIL (4701) (L)',
+  'Y-36':'8/11 MATU 259245 (L) KELLER SUPPLY',
+  'Y-35':'8/30 SPAN 401745 NAPA OIL (L)',
+  'Y-34':'7/28 MATU 457485 E (L) NAPA DC',
+  'Y-33':'8/18 TGHU 676517 BILLS (779)(760) (L)',
+  'Y-32':'8/20 MATU 270757 NORDSTROMS',
+  'Y-31':'8/28 SPAN 400534 TREEFORMS (L)',
+  'Y-30':'9/10 SPAN 401820 SBS #2 (L)',
+  'Y-26':'8/20 BMOU 587024 STRIP (T)',
+  'Y-25':'9/12 SPAN 400141 STRIP (T)',
+  'Y-24':'9/12 PAFX 500901 STRIP (L)',
+  'Y-23':'9/12 SPAN 451907 STRIP (L)',
+  'Y-22':'8/20 MATU 274765 STRIP (L)',
+  'Y-21':'8/20 TRHU 839477 STRIP (L)',
+  'Y-20':'MATU 268159 STRIP (L)',
+  'Y-19':'MATU 265375 STRIP (L)',
+  'Y-12':'DTRZ 653039 MCDS',
+  'Y-11':'DTRZ 653030 MCDS',
+  'Y-10':'DTRZ 640036 MCDUNNAGE',
+  'Y-9': 'TTOZ 740060 MCDUNNAGE',
+  'Y-5': 'MSTS 240107 LTL',
+  'Y-4': 'MSTS 401738',
+  'Y-82':'MSTS 451921 E L/G',
+  'Y-83':'71-5349',
+  'Y-84':'PAFX 5051 SOLD',
+  'Y-85':'MSTS 451928 E OWN DO NOT USE',
+  'Y-87':'7/8 SPAN 401831 BORING JAMIES F/L',
+  'Y-88':'MATU 262426 S/B DUNNAGE (L) 70%',
+  'Y-89':'8/28 SPAN 410216 E (L) HOLD 4 TY',
+  'Y-90':'8/23 SPAN 401821 E (L) HOLD FOR TY',
+  'Y-91':'7/22 SPAN 401817 (L) HOLD FOR TY',
+  'Y-92':'8/20 MATU 254819 R/B (007) (L)',
+  'Y-93':'8/31 SPAN 401722 (L) POINT S TIRE HOLD',
+  'Y-94':'8/4 MATU 275064 POINT S TIRES (T) HOLD',
+  'Y-95':'SPAN 401835 S/B DUNNAGE',
+  'Y-96':'8/11 MATU 272102 (L) MOA',
+  'Y-97':'8/6 MATU 263174 BOREIALIS/ANMC (T)',
+  'Y-98':'8/28 SPAN 401725 S/B FAK (L)',
+  'Y-99':'8/11 MATU 258072 KELLER #33',
+  'Y-100':'8/20 MATU 264516 NW HANDLING (T)',
+  'Y-101':'MATU 273243 S/B FAK',
+  'Y-102':'SPAN 451949 MARK COSCO FBX',
+  'Y-103':'8/18 DBCU 945337 RED DOG MASONRY CPU',
+  'Y-104':'8/18 MATU 274782 FBX FLOW (L) 5 COILS',
+  'Y-106':'MATU 720384 FBX LH',
+  'Y-107':'8/18 WNGU 525206 MCKINLEY FENCE (L)',
+  'Y-108':'MATU 272280 FBX L/H',
+  'Y-109':'MATU 464148 FBX L/H',
+  'Y-110':'CAIU 938738 FBX L/H',
+  'Y-111':'8/18 CAIU 908831 SBS #1 (L)',
+  'Y-112':'8/20 MATU 262151 WAXIE (100%)',
+  'Y-115':'8/18 MATU 516822 GREATLAND FRZ (L)(R)',
+  'Y-116':'MATU 519272 GREATLAND FRZ',
+  'Y-117':'MSTS 228358 PPG',
+  'Y-118':'MSTS 228370 JANSSEN',
+  'Y-122':'MSTS 232107 E',
+  'Y-125':'MSTS 232108 E',
+  'Y-126':'MSTS 228374 E'
+};
+
+// ─── STATE ───────────────────────────────────────────────────────────────────
+let trailers = {};   // uid → trailer object
+let slotMap  = {};   // slotId → uid
+let activeFilter = 'all';
+let searchQ = '';
+let dragUid = null;
+let editUid = null;
+
+// ─── PARSE ───────────────────────────────────────────────────────────────────
+function parse(raw, slot) {
+  const s = raw.trim();
+  const dateM = s.match(/^(\d+\/\d+)\s+/);
+  const date = dateM ? dateM[1] : '';
+  const body = dateM ? s.slice(dateM[0].length) : s;
+  const up = body.toUpperCase();
+
+  // Extract ID (4-char prefix + digits)
+  const idM = body.match(/([A-Z]{2,5}\s+[\d]{4,7}[A-Z]?)/);
+  const id = idM ? idM[1].trim() : body.split(/\s+/).slice(0,2).join(' ');
+
+  // Destination
+  const DESTS = ['VALLEY','FBX','KENAI','KODIAK','KOD','DUTCH','FAIRBANKS',
+    'WASILLA','SEWARD','SB','S/B','CORDOVA','COSTCO','BCF','NAPA','KELLER',
+    'MCDS','MCD','NAC','MOA','ANMC','LTL','MIDSTATE','CRESCENT','TREEFORMS',
+    'NORDSTROMS','WAXIE','GREATLAND','PPG','JANSSEN','ACE','PELLA'];
+  let dest = '';
+  for (const d of DESTS) { if (up.includes(d)) { dest = d; break; } }
+
+  // Status
+  let status = 'unknown';
+  if (up.includes('(L)') || up.includes('LOADED') || up.includes('L/H')) status = 'loaded';
+  if (up.includes(' E ') || up.match(/ E$/) || up.includes(' E(')) status = 'empty';
+  if (up.includes('(T)') || up.includes('STORAGE') || up.includes('STRGE')) status = 'storage';
+  if (up.includes('STRIP') || up.includes('CPU')) status = 'strip';
+  if (up.includes('HOLD') || up.includes('RED TAG') || up.includes('DETENTION')) status = 'hold';
+  // Specific overrides
+  if (up.includes('(L)') && status !== 'strip') status = 'loaded';
+
+  return { id: id.replace(/\s+/,' ').trim(), dest, status, date, notes: body, slot, raw: s };
+}
+
+// ─── INIT ────────────────────────────────────────────────────────────────────
+(function init() {
+  Object.entries(RAW).forEach(([slot, raw]) => {
+    const t = parse(raw, slot);
+    const uid = slot + '_' + Math.random().toString(36).slice(2,7);
+    t.uid = uid;
+    trailers[uid] = t;
+    slotMap[slot] = uid;
+  });
+  render();
+  updateClock();
+  setInterval(updateClock, 1000);
+})();
+
+function updateClock() {
+  const n = new Date();
+  document.getElementById('clock').textContent =
+    String(n.getHours()).padStart(2,'0') + ':' +
+    String(n.getMinutes()).padStart(2,'0') + ':' +
+    String(n.getSeconds()).padStart(2,'0');
+  document.getElementById('dateLabel').textContent =
+    n.toLocaleDateString('en-US', {weekday:'short', month:'short', day:'numeric', year:'numeric'});
+}
+
+// ─── RENDER ──────────────────────────────────────────────────────────────────
+function render() {
+  renderPool();
+  renderZones();
+  updateStats();
+}
+
+function visible(t) {
+  if (activeFilter !== 'all' && t.status !== activeFilter) return false;
+  if (searchQ) {
+    const q = searchQ.toLowerCase();
+    return t.id.toLowerCase().includes(q) || t.dest.toLowerCase().includes(q) || t.notes.toLowerCase().includes(q);
+  }
+  return true;
+}
+
+function tagClass(status) {
+  return { loaded:'tag-loaded', empty:'tag-empty', hold:'tag-hold',
+           strip:'tag-strip', storage:'tag-storage', detention:'tag-detention', unknown:'tag-unknown' }[status] || 'tag-unknown';
+}
+function tagLabel(status) {
+  return { loaded:'Loaded', empty:'Empty', hold:'Hold',
+           strip:'Strip', storage:'Storage', detention:'Detention', unknown:'' }[status] || '';
+}
+
+function makeCard(t, inSlot) {
+  const el = document.createElement('div');
+  el.className = (inSlot ? 'trailer-card ' : 'pool-card ') + t.status;
+  if (!visible(t)) el.classList.add('dimmed');
+  el.dataset.uid = t.uid;
+  el.draggable = true;
+  el.innerHTML = `
+    <div class="card-id">${t.id}</div>
+    ${t.dest ? `<div class="card-dest">${t.dest}</div>` : ''}
+    ${tagLabel(t.status) ? `<span class="card-tag ${tagClass(t.status)}">${tagLabel(t.status)}</span>` : ''}
+    ${t.date ? `<div class="card-date">${t.date}</div>` : ''}
+  `;
+  el.addEventListener('dragstart', e => {
+    dragUid = t.uid;
+    e.dataTransfer.setData('text/plain', t.uid);
+    e.dataTransfer.effectAllowed = 'move';
+    setTimeout(() => el.classList.add('dragging'), 0);
+  });
+  el.addEventListener('dragend', () => el.classList.remove('dragging'));
+  el.addEventListener('dblclick', () => openModal(t.uid));
+  return el;
+}
+
+function renderPool() {
+  const list = document.getElementById('poolList');
+  list.innerHTML = '';
+  const unassigned = Object.values(trailers).filter(t => !t.slot);
+  document.getElementById('poolBadge').textContent = unassigned.length;
+  unassigned.forEach(t => list.appendChild(makeCard(t, false)));
+}
+
+function renderZones() {
+  const area = document.getElementById('zoneArea');
+  area.innerHTML = '';
+  ZONES.forEach(zone => {
+    const filled = zone.slots.filter(s => slotMap[s]).length;
+    const zEl = document.createElement('div');
+    zEl.className = 'zone';
+    zEl.innerHTML = `
+      <div class="zone-header" style="background:${zone.color}">
+        ${zone.label}
+        <span class="zone-sub">· ${zone.sub}</span>
+        <span class="zone-count">${filled}/${zone.slots.length}</span>
+      </div>
+      <div class="zone-grid" id="grid-${zone.id}"></div>
+    `;
+    area.appendChild(zEl);
+    const grid = zEl.querySelector('.zone-grid');
+
+    zone.slots.forEach(slotId => {
+      const uid = slotMap[slotId];
+      const t = uid ? trailers[uid] : null;
+      const slotEl = document.createElement('div');
+      slotEl.className = 'slot' + (t ? '' : ' empty-slot');
+      slotEl.dataset.slot = slotId;
+      slotEl.innerHTML = `<div class="slot-label">${slotId}</div>`;
+      if (t) {
+        slotEl.appendChild(makeCard(t, true));
+      } else {
+        slotEl.innerHTML += `<div class="slot-empty-hint">+</div>`;
+      }
+      slotEl.addEventListener('dragover', e => { e.preventDefault(); slotEl.classList.add('drag-over'); });
+      slotEl.addEventListener('dragleave', () => slotEl.classList.remove('drag-over'));
+      slotEl.addEventListener('drop', e => { e.preventDefault(); slotEl.classList.remove('drag-over'); dropToSlot(slotId); });
+      grid.appendChild(slotEl);
+    });
+  });
+}
+
+function updateStats() {
+  const all = Object.values(trailers);
+  const cnt = s => all.filter(t => t.status === s).length;
+  document.getElementById('kAll').textContent     = all.length;
+  document.getElementById('kLoaded').textContent  = cnt('loaded');
+  document.getElementById('kEmpty').textContent   = cnt('empty');
+  document.getElementById('kHold').textContent    = cnt('hold');
+  document.getElementById('kStrip').textContent   = cnt('strip');
+  document.getElementById('kStorage').textContent = cnt('storage');
+  document.getElementById('fLoaded').textContent  = cnt('loaded');
+  document.getElementById('fEmpty').textContent   = cnt('empty');
+  document.getElementById('fHold').textContent    = cnt('hold');
+  document.getElementById('fStrip').textContent   = cnt('strip');
+  document.getElementById('fStorage').textContent = cnt('storage');
+}
+
+// ─── DRAG & DROP ─────────────────────────────────────────────────────────────
+function dropToSlot(targetSlot) {
+  if (!dragUid) return;
+  const t = trailers[dragUid];
+  if (!t) return;
+  const occupantUid = slotMap[targetSlot];
+  if (occupantUid && occupantUid !== dragUid) {
+    // Swap
+    const occ = trailers[occupantUid];
+    const srcSlot = t.slot;
+    if (srcSlot) slotMap[srcSlot] = occupantUid; else delete slotMap[occ.slot];
+    occ.slot = srcSlot || null;
+    slotMap[targetSlot] = dragUid;
+    t.slot = targetSlot;
+  } else {
+    if (t.slot) delete slotMap[t.slot];
+    slotMap[targetSlot] = dragUid;
+    t.slot = targetSlot;
+  }
+  dragUid = null;
+  render();
+}
+
+function dropToPool(e) {
+  e.preventDefault();
+  if (!dragUid) return;
+  const t = trailers[dragUid];
+  if (t && t.slot) { delete slotMap[t.slot]; t.slot = null; }
+  dragUid = null;
+  render();
+}
+
+// ─── FILTER & SEARCH ─────────────────────────────────────────────────────────
+function setFilter(f, el) {
+  activeFilter = f;
+  document.querySelectorAll('.kpi-card').forEach(k => k.classList.remove('active'));
+  if (el) el.classList.add('active');
+  render();
+}
+
+function doSearch(q) {
+  searchQ = q.trim();
+  render();
+}
+
+// ─── MODAL ───────────────────────────────────────────────────────────────────
+function openModal(uid) {
+  editUid = uid || null;
+  const t = uid ? trailers[uid] : null;
+  document.getElementById('modalTitle').textContent = t ? 'Edit Trailer' : 'Add Trailer';
+  document.getElementById('mId').value     = t ? t.id    : '';
+  document.getElementById('mDest').value   = t ? t.dest  : '';
+  document.getElementById('mStatus').value = t ? t.status: 'unknown';
+  document.getElementById('mNotes').value  = t ? t.date  : '';
+  document.getElementById('mSlot').value   = t ? (t.slot||'') : '';
+  document.getElementById('overlay').classList.add('open');
+  setTimeout(() => document.getElementById('mId').focus(), 50);
+}
+function closeModal() {
+  document.getElementById('overlay').classList.remove('open');
+  editUid = null;
+}
+function saveTrailer() {
+  const id     = document.getElementById('mId').value.trim().toUpperCase();
+  const dest   = document.getElementById('mDest').value.trim().toUpperCase();
+  const status = document.getElementById('mStatus').value;
+  const date   = document.getElementById('mNotes').value.trim();
+  const slot   = document.getElementById('mSlot').value.trim().toUpperCase() || null;
+  if (!id) return;
+  const uid = editUid || ('new_' + Date.now());
+  const existing = trailers[uid];
+  if (existing && existing.slot) delete slotMap[existing.slot];
+  if (slot) {
+    const occ = slotMap[slot];
+    if (occ && occ !== uid) trailers[occ].slot = null;
+    slotMap[slot] = uid;
+  }
+  trailers[uid] = { uid, id, dest, status, date, notes:`${id} ${dest}`, slot, raw:id };
+  closeModal();
+  render();
+}
+document.getElementById('overlay').addEventListener('click', e => {
+  if (e.target === document.getElementById('overlay')) closeModal();
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+</script>
+</body>
+</html>
